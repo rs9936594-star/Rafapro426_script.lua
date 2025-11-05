@@ -1,0 +1,200 @@
+local Players = game:GetService("Players")
+local TeleportService = game:GetService("TeleportService")
+local LocalPlayer = Players.LocalPlayer
+
+-- Interface de Carregamento
+local ScreenGui = Instance.new("ScreenGui", game.CoreGui)
+ScreenGui.Name = "CustomLoading"
+
+local frame = Instance.new("Frame", ScreenGui)
+frame.Size = UDim2.new(0, 400, 0, 200)
+frame.Position = UDim2.new(0.5, -200, 0.5, -100)
+frame.BackgroundColor3 = Color3.fromRGB(32,32,32)
+frame.BorderSizePixel = 0
+
+local loadingLabel = Instance.new("TextLabel", frame)
+loadingLabel.Size = UDim2.new(1, 0, 0, 50)
+loadingLabel.Position = UDim2.new(0, 0, 0, 10)
+loadingLabel.Text = "Carregando..."
+loadingLabel.TextColor3 = Color3.new(1,1,1)
+loadingLabel.BackgroundTransparency = 1
+loadingLabel.Font = Enum.Font.SourceSansBold
+loadingLabel.TextSize = 32
+
+local progressBar = Instance.new("Frame", frame)
+progressBar.Size = UDim2.new(0, 0, 0, 30)
+progressBar.Position = UDim2.new(0, 0, 0, 70)
+progressBar.BackgroundColor3 = Color3.new(0.1, 0.7, 0.1)
+
+local progressText = Instance.new("TextLabel", frame)
+progressText.Size = UDim2.new(1, 0, 0, 30)
+progressText.Position = UDim2.new(0, 0, 0, 110)
+progressText.Text = "0%"
+progressText.BackgroundTransparency = 1
+progressText.TextColor3 = Color3.new(1,1,1)
+progressText.Font = Enum.Font.SourceSansBold
+progressText.TextSize = 28
+
+local skipButton = Instance.new("TextButton", frame)
+skipButton.Size = UDim2.new(0, 100, 0, 40)
+skipButton.Position = UDim2.new(0.5, -50, 1, -60)
+skipButton.Text = "SKIP"
+skipButton.BackgroundColor3 = Color3.new(0.7, 0.2, 0.2)
+skipButton.TextColor3 = Color3.new(1,1,1)
+skipButton.Font = Enum.Font.SourceSansBold
+skipButton.TextSize = 24
+
+local loading = true
+local percent = 0
+
+-- Interface dos botões utilitários
+local UtilityGui = Instance.new("ScreenGui", game.CoreGui)
+UtilityGui.Name = "UtilityButtons"
+UtilityGui.Enabled = false -- Só aparece depois do carregamento
+
+local utilityFrame = Instance.new("Frame", UtilityGui)
+utilityFrame.Size = UDim2.new(0, 280, 0, 120)
+utilityFrame.Position = UDim2.new(1, -300, 0, 80)
+utilityFrame.BackgroundColor3 = Color3.fromRGB(30,30,50)
+utilityFrame.BorderSizePixel = 0
+
+local titleLabel = Instance.new("TextLabel", utilityFrame)
+titleLabel.Size = UDim2.new(1,0,0,36)
+titleLabel.Position = UDim2.new(0,0,0,0)
+titleLabel.Text = "Funções Extras"
+titleLabel.BackgroundTransparency = 1
+titleLabel.TextColor3 = Color3.new(1,1,1)
+titleLabel.Font = Enum.Font.SourceSansBold
+titleLabel.TextSize = 24
+
+local antiHitButton = Instance.new("TextButton", utilityFrame)
+antiHitButton.Size = UDim2.new(0, 120, 0, 40)
+antiHitButton.Position = UDim2.new(0, 20, 0, 46)
+antiHitButton.Text = "Anti-Hit"
+antiHitButton.BackgroundColor3 = Color3.new(0.1, 0.1, 0.7)
+antiHitButton.TextColor3 = Color3.new(1,1,1)
+antiHitButton.Font = Enum.Font.SourceSansBold
+antiHitButton.TextSize = 20
+
+local hopButton = Instance.new("TextButton", utilityFrame)
+hopButton.Size = UDim2.new(0, 120, 0, 40)
+hopButton.Position = UDim2.new(0, 140, 0, 46)
+hopButton.Text = "Server Hop"
+hopButton.BackgroundColor3 = Color3.new(0.1, 0.7, 0.7)
+hopButton.TextColor3 = Color3.new(1,1,1)
+hopButton.Font = Enum.Font.SourceSansBold
+hopButton.TextSize = 20
+
+-- Botão de ocultar interface
+local hideButton = Instance.new("TextButton", utilityFrame)
+hideButton.Size = UDim2.new(0, 28, 0, 28)
+hideButton.Position = UDim2.new(1, -34, 0, 6)
+hideButton.Text = "━"
+hideButton.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+hideButton.TextColor3 = Color3.fromRGB(200,180,180)
+hideButton.Font = Enum.Font.SourceSansBold
+hideButton.TextSize = 22
+hideButton.BorderSizePixel = 0
+
+-- Quadradinho preto com borda RGB para restaurar interface
+local ToggleGui = Instance.new("ScreenGui", game.CoreGui)
+ToggleGui.Name = "RestoreBox"
+ToggleGui.Enabled = false
+
+local rgbFrame = Instance.new("Frame", ToggleGui)
+rgbFrame.Size = UDim2.new(0, 40, 0, 40)
+rgbFrame.Position = UDim2.new(1, -50, 0, 25)
+rgbFrame.BackgroundColor3 = Color3.fromRGB(0,0,0)
+rgbFrame.BorderSizePixel = 3
+rgbFrame.BorderColor3 = Color3.new(1,0,0) -- Inicia vermelho
+
+local restoreButton = Instance.new("TextButton", rgbFrame)
+restoreButton.Size = UDim2.new(1,0,1,0)
+restoreButton.Position = UDim2.new(0,0,0,0)
+restoreButton.Text = ""
+restoreButton.BackgroundTransparency = 1
+restoreButton.AutoButtonColor = true
+
+-- Borda RGB animada
+local runService = game:GetService("RunService")
+local rgbColors = {
+    Color3.new(1,0,0), -- vermelho
+    Color3.new(1,1,0), -- amarelo
+    Color3.new(0,1,0), -- verde
+    Color3.new(0,1,1), -- ciano
+    Color3.new(0,0,1), -- azul
+    Color3.new(1,0,1), -- magenta
+}
+local rgbStep = 1
+local rgbTick = 0
+runService.RenderStepped:Connect(function(dt)
+    if ToggleGui.Enabled then
+        rgbTick = rgbTick + dt
+        if rgbTick > 0.13 then
+            rgbStep = rgbStep + 1
+            if rgbStep > #rgbColors then rgbStep = 1 end
+            rgbFrame.BorderColor3 = rgbColors[rgbStep]
+            rgbTick = 0
+        end
+    end
+end)
+
+-- Função para criar animação da barra de carregamento
+local function FinishLoading()
+    UtilityGui.Enabled = true
+    frame:Destroy()
+end
+
+local function StartLoading()
+    percent = 0
+    while loading and percent < 100 do
+        percent = percent + math.random(3,8)
+        if percent > 100 then percent = 100 end
+        progressBar.Size = UDim2.new(percent/100, 0, 0, 30)
+        progressText.Text = tostring(percent).."%"
+        wait(0.13)
+    end
+    loadingLabel.Text = "Carregamento Completo!"
+    wait(0.8)
+    FinishLoading()
+end
+
+skipButton.MouseButton1Click:Connect(function()
+    loading = false
+    percent = 100
+    progressBar.Size = UDim2.new(1, 0, 0, 30)
+    progressText.Text = "100%"
+    loadingLabel.Text = "Carregamento Pulado!"
+    wait(0.8)
+    FinishLoading()
+end)
+
+antiHitButton.MouseButton1Click:Connect(function()
+    if LocalPlayer.Character then
+        for _, v in pairs(LocalPlayer.Character:GetChildren()) do
+            if v:IsA("Humanoid") then
+                v.Name = "AntiHitHumanoid"
+                v.Health = math.huge
+            end
+        end
+    end
+end)
+
+hopButton.MouseButton1Click:Connect(function()
+    TeleportService:Teleport(game.PlaceId)
+end)
+
+-- Ocultar interface dos botões
+hideButton.MouseButton1Click:Connect(function()
+    UtilityGui.Enabled = false
+    ToggleGui.Enabled = true
+end)
+
+-- Restaurar interface ao clicar no quadradinho RGB
+restoreButton.MouseButton1Click:Connect(function()
+    UtilityGui.Enabled = true
+    ToggleGui.Enabled = false
+end)
+
+-- Inicia barra de carregamento
+StartLoading()
